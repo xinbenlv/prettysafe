@@ -160,6 +160,7 @@ prettysafe/
 │   ├── keyminer.ts            # Private key vanity miner (secp256k1 on GPU)
 │   ├── keyminer-test.ts       # Verification tests for keyminer
 │   ├── propose.ts             # Propose a Safe tx to the queue (Transaction Service)
+│   ├── propose-test.ts        # Unit tests for the propose helpers
 │   ├── benchmark.ts           # Performance testing
 │   └── test.ts                # Validation suite
 └── 📋 Config files
@@ -260,6 +261,11 @@ Keys are read from the environment **only** — never as CLI arguments, and neve
 | `SAFE_API_KEY` | API key for the hosted Safe Transaction Service ([get one](https://developer.safe.global)). |
 
 > **Security:** The proposer must be an owner or a registered delegate/proposer of the Safe. Proposing only adds a transaction to the queue — owners still sign and execute it in Safe{Wallet}. Prefer a low-privilege delegate key here; keep full owner keys away from automation.
+
+```bash
+bun run propose:test   # pure helpers: address/value/data/operation/nonce parsing + env key resolution (no network)
+bun run propose:e2e    # dry-run against the Base Safe; asserts the known safeTxHash (needs a Base RPC)
+```
 
 ### Benchmark
 

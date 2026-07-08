@@ -18,6 +18,8 @@
     "test:derivation": "npx tsx apps/web/src/lib/test-derivation.ts",
     "mine": "bun run cli/mine.ts",
     "propose": "bun run cli/propose.ts",
+    "propose:test": "bun run cli/propose-test.ts",
+    "propose:e2e": "bun run cli/propose-e2e-test.ts",
     "keyminer": "bun run cli/keyminer.ts",
     "keyminer:test": "bun run cli/keyminer-test.ts",
     "keyminer:e2e": "bun run cli/keyminer-e2e-test.ts",
