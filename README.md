@@ -159,6 +159,8 @@ prettysafe/
 │   ├── mine.ts                # Headless CLI miner (Safe CREATE2)
 │   ├── keyminer.ts            # Private key vanity miner (secp256k1 on GPU)
 │   ├── keyminer-test.ts       # Verification tests for keyminer
+│   ├── propose.ts             # Propose a Safe tx to the queue (Transaction Service)
+│   ├── propose-test.ts        # Unit tests for the propose helpers
 │   ├── benchmark.ts           # Performance testing
 │   └── test.ts                # Validation suite
 └── 📋 Config files
@@ -216,6 +218,53 @@ bun run keyminer -- --leading-zeros 10        # Target 10 leading zeros
 
 ```bash
 bun run keyminer:test   # Verify key→address→sign→recover pipeline
+```
+
+### Safe Transaction Proposer
+
+Queue a transaction to a [Safe](https://safe.global) via the **Safe Transaction Service**, so the Safe's owners can review, sign, and execute it in Safe{Wallet}. This tool only *proposes* — it never executes on-chain. The chain is auto-detected from the RPC (`eth_chainId`), so it works on any network the Transaction Service supports. On success it prints the Safe{Wallet} queue link for the owners.
+
+```bash
+# Dry run: build + print the safeTxHash without proposing (no keys needed)
+bun run propose -- \
+  --rpc https://mainnet.base.org \
+  --safe 0xYourSafe... \
+  --to 0xTarget... \
+  --data 0xCalldata... \
+  --dry-run
+
+# Propose for real — owners sign & execute afterwards in Safe{Wallet}
+export SAFE_PROPOSER_PRIVATE_KEY=0x...   # or SAFE_PROPOSER_MNEMONIC
+export SAFE_API_KEY=...                   # for the hosted Transaction Service
+bun run propose -- --rpc <url> --safe <addr> --to <addr> --data <hex>
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--rpc` | RPC endpoint; chainId is derived from it | (required) |
+| `--safe` | Safe account address | (required) |
+| `--to` | Transaction target address | (required) |
+| `--data` | Calldata hex | `0x` |
+| `--value` | Value in wei | `0` |
+| `--operation` | `0` = Call, `1` = DelegateCall | `0` |
+| `--nonce` | Safe nonce override | next queue nonce (on-chain for `--dry-run`) |
+| `--origin` | Label recorded with the proposal | `prettysafe` |
+| `--tx-service-url` | Override the Transaction Service base URL | (hosted default) |
+| `--dry-run` | Build + print `safeTxHash` without proposing | `false` |
+
+Keys are read from the environment **only** — never as CLI arguments, and never logged:
+
+| Variable | Purpose |
+|----------|---------|
+| `SAFE_PROPOSER_PRIVATE_KEY` | Proposer private key (`0x`-hex). Preferred. |
+| `SAFE_PROPOSER_MNEMONIC` | Proposer BIP-39 mnemonic (used if the private key is unset). |
+| `SAFE_API_KEY` | API key for the hosted Safe Transaction Service ([get one](https://developer.safe.global)). |
+
+> **Security:** The proposer must be an owner or a registered delegate/proposer of the Safe. Proposing only adds a transaction to the queue — owners still sign and execute it in Safe{Wallet}. Prefer a low-privilege delegate key here; keep full owner keys away from automation.
+
+```bash
+bun run propose:test   # pure helpers: address/value/data/operation/nonce parsing + env key resolution (no network)
+bun run propose:e2e    # dry-run against the Base Safe; asserts the known safeTxHash (needs a Base RPC)
 ```
 
 ### Benchmark
