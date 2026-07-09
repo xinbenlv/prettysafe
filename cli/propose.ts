@@ -99,9 +99,13 @@ export function parseData(raw: string | undefined): string {
 
 /** Parse a non-negative wei amount into a decimal string. Throws on invalid input. */
 export function parseValueWei(raw: string | undefined): string {
+  if (raw === undefined) return "0";
+  // BigInt("") and BigInt("   ") are both 0n — reject blank input instead of
+  // silently treating a malformed money field as a 0-wei transfer.
+  if (raw.trim() === "") throw new Error(`--value must be an integer amount in wei: ${raw}`);
   let parsed: bigint;
   try {
-    parsed = BigInt(raw ?? "0");
+    parsed = BigInt(raw);
   } catch {
     throw new Error(`--value must be an integer amount in wei: ${raw}`);
   }
@@ -118,20 +122,40 @@ export function parseOperation(raw: string | undefined): OperationType {
   return op === "1" ? OperationType.DelegateCall : OperationType.Call;
 }
 
-/** Parse an optional non-negative integer nonce override. Throws on invalid input. */
+/**
+ * Parse an optional non-negative integer nonce override. Throws on invalid input.
+ * Uses BigInt (not Number) so scientific notation ("1e2"), decimals, and oversized
+ * values that would silently round are rejected rather than proposing at a wrong nonce.
+ */
 export function parseNonce(raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 0) {
+  if (raw.trim() === "") throw new Error(`--nonce must be a non-negative integer: ${raw}`);
+  let parsed: bigint;
+  try {
+    parsed = BigInt(raw.trim());
+  } catch {
     throw new Error(`--nonce must be a non-negative integer: ${raw}`);
   }
-  return parsed;
+  if (parsed < 0n) throw new Error(`--nonce must be a non-negative integer: ${raw}`);
+  if (parsed > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error(`--nonce is too large: ${raw}`);
+  return Number(parsed);
 }
 
 /** Build the Safe{Wallet} queue deep link (EIP-3770 prefix, numeric chainId fallback). */
 export function safeQueueUrl(chainId: number, safe: string): string {
   const prefix = SUPPORTED_NETWORKS[chainId]?.safeAppPrefix ?? String(chainId);
   return `https://app.safe.global/transactions/queue?safe=${prefix}:${safe}`;
+}
+
+/**
+ * Strip the path/query of any URL in a message before it is printed. Provider RPC
+ * URLs routinely embed an API key in the path or query (e.g. Alchemy/Infura), and
+ * provider HTTP errors echo the full URL verbatim — so a network failure would
+ * otherwise leak that key to stderr / CI logs / shell history. The scheme+host is
+ * kept for context; everything after it is redacted.
+ */
+export function redactSecrets(message: string): string {
+  return message.replace(/(https?:\/\/[^/?\s]+)[/?]\S*/gi, "$1/<redacted>");
 }
 
 export interface Proposer {
@@ -180,14 +204,14 @@ export function resolveProposer(
 
 /** Validation / usage error: print message + usage, then exit non-zero. */
 function fail(message: string): never {
-  console.error(`Error: ${message}\n`);
+  console.error(`Error: ${redactSecrets(message)}\n`);
   console.error(USAGE);
   process.exit(1);
 }
 
 /** Runtime error (RPC / Transaction Service): print message, then exit non-zero. */
 function die(message: string): never {
-  console.error(`Error: ${message}`);
+  console.error(`Error: ${redactSecrets(message)}`);
   process.exit(1);
 }
 

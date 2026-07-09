@@ -57,10 +57,14 @@ if (code !== 0) {
   process.exit(1);
 }
 
+// The exact safeTxHash is the real chain check: chainId is baked into the EIP-712
+// domain, so a wrong/hardcoded chain would change this hash. (This RPC and expected
+// chain are both Base, so the separate Chain: line below is a display check, not
+// proof of derivation — that would need a second chain with a known Safe.)
 const hash = stdout.match(/safeTxHash:\s*(0x[0-9a-fA-F]{64})/)?.[1];
-check(`safeTxHash === ${EXPECTED_HASH}`, hash === EXPECTED_HASH, `got: ${hash ?? "(not found)"}`);
+check(`safeTxHash === ${EXPECTED_HASH} (pins chainId ${EXPECTED_CHAIN} via EIP-712 domain)`, hash === EXPECTED_HASH, `got: ${hash ?? "(not found)"}`);
 check(
-  `chainId auto-derived to ${EXPECTED_CHAIN} (Base)`,
+  `reported chainId line is ${EXPECTED_CHAIN} (Base)`,
   new RegExp(`Chain:\\s*${EXPECTED_CHAIN}\\b`).test(stdout),
   "Chain line missing or wrong"
 );

@@ -19,6 +19,7 @@ import {
   parseOperation,
   parseNonce,
   safeQueueUrl,
+  redactSecrets,
   resolveProposer,
 } from "./propose.ts";
 
@@ -92,6 +93,8 @@ eq("hex normalized to decimal", parseValueWei("0x0a"), "10");
 throwsWith("negative -> throws", () => parseValueWei("-5"), "non-negative");
 throwsWith("decimal -> throws", () => parseValueWei("1.5"), "integer amount in wei");
 throwsWith("garbage -> throws", () => parseValueWei("abc"), "integer amount in wei");
+throwsWith("empty -> throws", () => parseValueWei(""), "integer amount in wei");
+throwsWith("whitespace -> throws", () => parseValueWei("   "), "integer amount in wei");
 
 // ── parseOperation ────────────────────────────────────────────────────
 console.log("\nparseOperation:");
@@ -109,6 +112,9 @@ eq("5 -> 5", parseNonce("5"), 5);
 throwsWith("negative -> throws", () => parseNonce("-1"), "non-negative integer");
 throwsWith("decimal -> throws", () => parseNonce("1.5"), "non-negative integer");
 throwsWith("garbage -> throws", () => parseNonce("abc"), "non-negative integer");
+throwsWith("scientific notation -> throws", () => parseNonce("1e2"), "non-negative integer");
+throwsWith("empty -> throws", () => parseNonce(""), "non-negative integer");
+throwsWith("oversized (rounds in Number) -> throws", () => parseNonce("9007199254740993"), "too large");
 
 // ── safeQueueUrl ──────────────────────────────────────────────────────
 console.log("\nsafeQueueUrl:");
@@ -117,6 +123,27 @@ eq("base prefix (8453)", safeQueueUrl(8453, SAFE), `${q}base:${SAFE}`);
 eq("eth prefix (1)", safeQueueUrl(1, SAFE), `${q}eth:${SAFE}`);
 eq("sepolia prefix (11155111)", safeQueueUrl(11155111, SAFE), `${q}sep:${SAFE}`);
 eq("unknown chain -> numeric fallback", safeQueueUrl(999999, SAFE), `${q}999999:${SAFE}`);
+
+// ── redactSecrets (never leak a provider key embedded in an RPC URL) ──
+console.log("\nredactSecrets:");
+{
+  // A fake provider key in the URL path — the common Alchemy/Infura shape.
+  const leaked = "HTTP request failed.\nURL: https://eth-mainnet.g.alchemy.com/v2/SUPERSECRET123\nDetails: ...";
+  const scrubbed = redactSecrets(leaked);
+  eq("strips the secret path", scrubbed.includes("SUPERSECRET123"), false);
+  eq("keeps scheme+host for context", scrubbed.includes("https://eth-mainnet.g.alchemy.com/<redacted>"), true);
+}
+eq(
+  "redacts a key in the query string",
+  redactSecrets("boom https://rpc.example.com/rpc?apikey=SECRETKEY").includes("SECRETKEY"),
+  false
+);
+eq("leaves non-URL text untouched", redactSecrets("could not detect network"), "could not detect network");
+eq(
+  "leaves a bare host (no path/query) untouched",
+  redactSecrets("see https://developer.safe.global"),
+  "see https://developer.safe.global"
+);
 
 // ── resolveProposer (env injected; PUBLIC test vectors only) ──────────
 console.log("\nresolveProposer:");
