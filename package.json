@@ -13,6 +13,7 @@
     "build": "cd packages/erc8117 && bun run build && cd ../core && bun run build && cd ../../apps/web && bun run build",
     "build:packages": "cd packages/erc8117 && bun run build && cd ../core && bun run build",
     "preview": "cd apps/web && bun run preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "benchmark": "bun run cli/benchmark.ts",
     "test": "bun run cli/test.ts",
     "test:derivation": "npx tsx apps/web/src/lib/test-derivation.ts",
@@ -38,6 +39,7 @@
     "viem": "^2.21.0"
   },
   "devDependencies": {
+    "@types/bun": "^1.3.14",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0"
   }

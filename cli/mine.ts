@@ -96,7 +96,7 @@ interface OutputFile {
   results: ResultEntry[];
 }
 
-let output: OutputFile;
+let output: OutputFile = null as any;
 let resumedHashes = 0;
 if (!noResume) {
   try {

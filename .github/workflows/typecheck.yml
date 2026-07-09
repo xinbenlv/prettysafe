@@ -1,0 +1,28 @@
+name: Typecheck
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # The CLI tools import the built `@prettysafe/core` / `@ercref/erc8117`
+      # (their package `exports` resolve to dist/), so the packages must be
+      # built before the root typecheck can resolve those imports.
+      - name: Build packages
+        run: bun run build:packages
+
+      - name: Typecheck
+        run: bun run typecheck
