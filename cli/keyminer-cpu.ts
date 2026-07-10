@@ -98,7 +98,7 @@ interface OutputFile {
   results: ResultEntry[];
 }
 
-let output: OutputFile;
+let output: OutputFile = null as any;
 let resumedKeys = 0;
 let resumedOffset = 0;
 
