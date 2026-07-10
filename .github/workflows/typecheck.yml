@@ -33,3 +33,10 @@ jobs:
 
       - name: Typecheck
         run: bun run typecheck
+
+      # The web app (apps/web) is a Vite + React front-end on its own tsconfig
+      # (React/JSX, DOM libs), separate from the root typecheck. It imports the
+      # built `@prettysafe/core` / `@ercref/erc8117`, so it also relies on the
+      # "Build packages" step above.
+      - name: Typecheck web app
+        run: cd apps/web && bun run typecheck

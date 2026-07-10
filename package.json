@@ -14,6 +14,7 @@
     "build:packages": "cd packages/erc8117 && bun run build && cd ../core && bun run build",
     "preview": "cd apps/web && bun run preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:web": "cd apps/web && bun run typecheck",
     "benchmark": "bun run cli/benchmark.ts",
     "test": "bun run cli/test.ts",
     "test:derivation": "npx tsx apps/web/src/lib/test-derivation.ts",
